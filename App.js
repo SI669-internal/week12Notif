@@ -1,12 +1,12 @@
-
-
 import React, { useEffect, useState } from 'react';
-import { StyleSheet, Text, View, TouchableOpacity } from 'react-native';
+import { StyleSheet, Text, View, TouchableOpacity, TextInput } from 'react-native';
 import * as Notifications from 'expo-notifications';
+import DateTimePicker from '@react-native-community/datetimepicker';
 
 export default function App() {
   const [ hasPermission, setHasPermission ] = useState(false);
-
+  const [ date, setDate ] = useState(new Date());
+  const [ inputText, setInputText ] = useState('');
 
   useEffect(() => {
     async function getPermissions(){
@@ -26,19 +26,57 @@ export default function App() {
 
   return (
     <View style={styles.container}>
+
+     <DateTimePicker
+        value={date}
+        mode="date"
+        onChange={(evt, newDate) => {
+          // update Y/M/D, keep H/M          
+          setDate(new Date(newDate.getFullYear(),
+            newDate.getMonth(), 
+            newDate.getDate(),
+            date.getHours(),
+            date.getMinutes()));
+        }}
+      />
+      <DateTimePicker
+        value={date}
+        mode="time"
+        onChange={(evt, newDate) => {
+          // keep Y/M/D, update H/M
+          setDate(new Date(date.getFullYear(),
+            date.getMonth(), 
+            date.getDate(),
+            newDate.getHours(),
+            newDate.getMinutes()));
+        }}
+      />
+
+      <TextInput
+        style={{
+          width: '80%',
+          borderBottomWidth: 1,
+          borderBottomColor: 'gray',
+          padding: '3%'
+        }}
+        value={inputText}
+        onChangeText={(text)=>{setInputText(text)}}
+        placeholder="Remind me..."
+      />
       <TouchableOpacity
         onPress={async ()=>{
           await Notifications.scheduleNotificationAsync({
             content: {
               title: "week 12 notify",
-              body: "Here is your notification!",
+              body: inputText,
             },
             trigger: {
-              type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL,
-              seconds: 15
+              type: Notifications.SchedulableTriggerInputTypes.DATE,
+              date: date
             }
-          })
-          const pending = Notifications.getAllScheduledNotificationsAsync();
+          });
+          console.log("shceduled notif for", date.toISOString());
+          const pending = await Notifications.getAllScheduledNotificationsAsync();
           console.log('Pending Notifications', pending)
         }}
       >
